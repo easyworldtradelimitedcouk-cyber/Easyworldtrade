@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Easyworld Trade Ltd - UK Business, Finance & Trade</title>
+    <!-- Load Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Lucide Icons (Modern Icon Library) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Load Font Awesome for WhatsApp Icon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Global Styles & Inter Font */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* light */
+        }
+        /* Custom Scrollbar for the Chat Window */
+        .chat-body::-webkit-scrollbar { width: 8px; }
+        .chat-body::-webkit-scrollbar-thumb { background-color: #94a3b8; border-radius: 4px; }
+        .chat-body::-webkit-scrollbar-track { background: #f1f5f9; }
+        /* Custom pulsing for the chat button */
+        @keyframes pulse-wave {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } /* Tailwind red-600 */
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        #chatButton { animation: pulse-wave 2s infinite; }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- Firebase SDK Imports (Mandatory for Firestore/Auth) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // --- Global Firebase Setup ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db = null;
+        let auth = null;
+        let globalUserId = 'unauthenticated';
+
+        if (firebaseConfig) {
+            setLogLevel('Debug');
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+            
+            // Authentication
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    globalUserId = user.uid;
+                    console.log("User authenticated:", globalUserId);
+                } else {
+                    // Sign in if not already authenticated
+                    try {
+                        if (initialAuthToken) {
+                            await signInWithCustomToken(auth, initialAuthToken);
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                    } catch (error) {
+                        console.error("Firebase Auth Error:", error);
+                    }
+                }
+                // Update UI with user ID
+                const userIdElement = document.getElementById('user-id-display');
+                if (userIdElement) {
+                    userIdElement.textContent = globalUserId;
+                }
+            });
+        }
+        
+        function showStatusMessage(message, className) {
+            const statusElement = document.getElementById('form-status');
+            statusElement.textContent = message;
+            statusElement.className = `text-sm text-center pt-2 font-semibold ${className}`;
+        }
+        window.showStatusMessage = showStatusMessage; // Expose for use in module
+    </script>
+
+    <!-- Header & Navigation -->
+    <header class="sticky top-0 z-50 bg-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <a href="#home" class="flex-shrink-0 text-3xl font-extrabold text-indigo-700">
+                    Easyworld Trade <span class="text-red-600">Ltd</span>
+                </a>
+
+                <!-- Desktop Nav -->
+                <nav class="hidden md:flex space-x-8 items-center">
+                    <a href="#home" class="text-slate-600 hover:text-indigo-700 font-medium transition duration-150">Home</a>
+                    <a href="#services" class="text-slate-600 hover:text-indigo-700 font-medium transition duration-150">Services</a>
+                    <a href="#about" class="text-slate-600 hover:text-indigo-700 font-medium transition duration-150">About</a>
+                    <a href="#testimonials" class="text-slate-600 hover:text-indigo-700 font-medium transition duration-150">Testimonials</a>
+                    <a href="#contact" class="px-6 py-2 text-white bg-red-600 rounded-xl shadow-md hover:bg-red-700 font-semibold transition duration-150 transform hover:scale-105">Get Quote</a>
+                </nav>
+
+                <!-- Mobile Menu Button -->
+                <button id="menu-button" class="md:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden absolute w-full bg-white border-t shadow-xl">
+            <div class="px-2 pt-2 pb-3 space-y-1">
+                <a href="#home" class="block px-3 py-2 rounded-md text-base font-medium text-slate-700 hover:bg-indigo-50">Home</a>
+                <a href="#services" class="block px-3 py-2 rounded-md text-base font-medium text-slate-700 hover:bg-indigo-50">Services</a>
+                <a href="#about" class="block px-3 py-2 rounded-md text-base font-medium text-slate-700 hover:bg-indigo-50">About</a>
+                <a href="#testimonials" class="block px-3 py-2 rounded-md text-base font-medium text-slate-700 hover:bg-indigo-50">Testimonials</a>
+                <a href="#contact" class="block px-3 py-2 rounded-md text-base font-medium text-white bg-red-600 text-center mt-2">Get Quote</a>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        
+        <!-- 1. Hero Section -->
+        <section id="home" class="bg-indigo-700 text-white pt-32 pb-16 sm:pt-40 sm:pb-24">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight mb-4 leading-tight">
+                    Easyworld Trade Ltd: Your Trusted Partner for UK Business, <span class="text-emerald-300">Trade & Finance</span>
+                </h1>
+                <p class="text-lg sm:text-xl font-light mb-8 max-w-4xl mx-auto opacity-90">
+                    Simplifying Trade, Finance, Insurance, and Digital Growth for UK Businesses and Individuals. Comprehensive solutions provided by **Inter Business Solutions** (a division of Easyworld Trade Ltd).
+                </p>
+                <div class="flex flex-col sm:flex-row justify-center space-y-4 sm:space-y-0 sm:space-x-4">
+                    <a href="#contact" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-8 rounded-xl shadow-xl transition duration-300 transform hover:scale-105">
+                        Get a Free Quote
+                    </a>
+                    <a href="#services" class="bg-transparent border-2 border-white hover:bg-white hover:text-indigo-700 text-white font-bold py-3 px-8 rounded-xl transition duration-300 transform hover:scale-105">
+                        Explore Our Services
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Trust Bar (Updated: FCA removed, Client-Centric added) -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 -mt-8 sm:-mt-12">
+            <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-2xl grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                
+                <!-- NEW: Client-Centric Approach -->
+                <div class="flex items-center justify-center space-x-2 text-indigo-700 font-semibold text-sm sm:text-base">
+                    <i data-lucide="heart" class="w-5 h-5 sm:w-6 sm:h-6 text-emerald-600"></i>
+                    <span>Client-Centric Approach</span>
+                </div>
+                
+                <div class="flex items-center justify-center space-x-2 text-indigo-700 font-semibold text-sm sm:text-base">
+                    <i data-lucide="map-pin" class="w-5 h-5 sm:w-6 sm:h-6 text-emerald-600"></i>
+                    <span>UK Based (London)</span>
+                </div>
+                <div class="flex items-center justify-center space-x-2 text-indigo-700 font-semibold text-sm sm:text-base">
+                    <i data-lucide="trophy" class="w-5 h-5 sm:w-6 sm:h-6 text-emerald-600"></i>
+                    <span>Award-Winning</span>
+                </div>
+                <div class="flex items-center justify-center space-x-2 text-indigo-700 font-semibold text-sm sm:text-base">
+                    <i data-lucide="clock-4" class="w-5 h-5 sm:w-6 sm:h-6 text-emerald-600"></i>
+                    <span>10+ Yrs Experience</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Services Section (All services displayed here) -->
+        <section id="services" class="py-20 sm:py-28 bg-white">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl sm:text-4xl font-bold text-slate-900 mb-3">Our Comprehensive Services</h2>
+                    <p class="text-lg text-slate-600 max-w-2xl mx-auto">As Easyworld Trade Ltd, we offer a wide range of solutions, including finance, insurance (via Inter Business Solutions), and digital growth.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    
+                    <div class="bg-indigo-50 p-6 rounded-xl shadow-lg hover:shadow-xl transition duration-300 border-t-4 border-indigo-600">
+                        <i data-lucide="shield-off" class="w-10 h-10 text-indigo-700 mb-4"></i>
+                        <h3 class="text-xl font-semibold mb-3 text-slate-900">Insurance Services</h3>
+                        <p class="text-slate-600 mb-4">Comprehensive coverage for **business, car, home, building, and taxi** insurance with competitive rates.</p>
+                        <a href="#contact" class="inline-flex items-center text-indigo-600 font-semibold hover:text-indigo-800 transition duration-150">
+                            Get Covered <i data-lucide="arrow-right" class="w-4 h-4 ml-1"></i>
+                        </a>
+                    </div>
+                    
+                    <div class="bg-red-50 p-6 rounded-xl shadow-lg hover:shadow-xl transition duration-300 border-t-4 border-red-600">
+                        <i data-lucide="wallet" class="w-10 h-10 text-red-700 mb-4"></i>
+                        <h3 class="text-xl font-semibold mb-3 text-slate-900">Financial Services</h3>
+                        <p class="text-slate-600 mb-4">**Business loans, personal loans**, and **credit card matching** services with flexible terms and quick approval.</p>
+                        <a href="#contact" class="inline-flex items-center text-red-600 font-semibold hover:text-red-800 transition duration-150">
+                            Find Finance <i data-lucide="arrow-right" class="w-4 h-4 ml-1"></i>
+                        </a>
+                    </div>
+                    
+                    <div class="bg-emerald-50 p-6 rounded-xl shadow-lg hover:shadow-xl transition duration-300 border-t-4 border-emerald-600">
+                        <i data-lucide="bot" class="w-10 h-10 text-emerald-700 mb-4"></i>
+                        <h3 class="text-xl font-semibold mb-3 text-slate-900">Digital Services</h3>
+                        <p class="text-slate-600 mb-4">**Website development** and **AI call agents** to automate customer service and enhance your digital presence.</p>
+                        <button onclick="openChat()" class="inline-flex items-center text-emerald-600 font-semibold hover:text-emerald-800 transition duration-150">
+                            Try AI Demo <i data-lucide="arrow-right" class="w-4 h-4 ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 3. About Section (FCA reference removed) -->
+        <section id="about" class="py-20 sm:py-28 bg-slate-800 text-white">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="lg:grid lg:grid-cols-2 lg:gap-12 items-center">
+                    <div class="mb-10 lg:mb-0">
+                        <span class="text-sm font-semibold text-red-400 uppercase">Our Foundation</span>
+                        <h2 class="text-4xl font-bold mt-2 mb-4 text-white">Easyworld Trade Ltd: Built on Trust, Focused on the UK</h2>
+                        <p class="text-lg text-slate-300 mb-6">
+                            Easyworld Trade Ltd, incorporating the services of Inter Business Solutions, was founded on the principle of simplifying complex financial and insurance decisions for the average Brit. With over a decade of experience, we provide transparent, tailored solutions that genuinely protect your interests.
+                        </p>
+
+                        <!-- Trust Stats (FCA Reg removed) -->
+                        <div class="space-y-3">
+                            <div class="flex items-center text-slate-200">
+                                <i data-lucide="briefcase" class="w-5 h-5 text-emerald-400 mr-3"></i>
+                                <span class="font-semibold">Years in Business: </span>10+ Years Experience
+                            </div>
+                            <div class="flex items-center text-slate-200">
+                                <i data-lucide="map" class="w-5 h-5 text-emerald-400 mr-3"></i>
+                                <span class="font-semibold">Head Office: </span>East Ham, London, UK
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="p-8 bg-slate-900 rounded-2xl shadow-2xl text-center">
+                        <i data-lucide="bot" class="w-12 h-12 text-emerald-500 mb-4 mx-auto"></i>
+                        <h3 class="text-2xl font-semibold mb-3 text-white">Experience AI in Action</h3>
+                        <p class="text-slate-300 mb-6">Our Digital Services include cutting-edge AI Call Agents. Tap the chat bubble to see a live demo of how they instantly answer client questions.</p>
+                        <button onclick="openChat()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg transition duration-300 transform hover:scale-105">
+                            Launch AI Chat Now
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Testimonials -->
+        <section id="testimonials" class="py-20 sm:py-28 bg-gray-50">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-12">
+                    <span class="text-sm font-semibold text-indigo-600 uppercase">Client Success Stories</span>
+                    <h2 class="text-3xl sm:text-4xl font-bold text-slate-900 mt-2">What Our Clients Say</h2>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <!-- Testimonial 1 -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-indigo-500">
+                        <i data-lucide="quote" class="w-8 h-8 text-indigo-500 mb-4"></i>
+                        <p class="italic text-slate-600 mb-4">"Easyworld Trade Ltd helped us secure comprehensive business insurance at a fraction of the cost we were paying before. Their service was exceptional from start to finish."</p>
+                        <div class="font-semibold text-slate-800">Sarah Johnson</div>
+                        <p class="text-sm text-slate-500">Small Business Owner, London</p>
+                    </div>
+                    <!-- Testimonial 2 -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-emerald-500">
+                        <i data-lucide="quote" class="w-8 h-8 text-emerald-500 mb-4"></i>
+                        <p class="italic text-slate-600 mb-4">"The AI call agent system has transformed our customer service operations. We're handling 3x more calls with half the staff, and customer satisfaction is up 40%."</p>
+                        <div class="font-semibold text-slate-800">Michael Roberts</div>
+                        <p class="text-sm text-slate-500">Operations Director, Manchester</p>
+                    </div>
+                    <!-- Testimonial 3 -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-red-500">
+                        <i data-lucide="quote" class="w-8 h-8 text-red-500 mb-4"></i>
+                        <p class="italic text-slate-600 mb-4">"I was struggling to get a business loan until I found Easyworld Trade Ltd. They matched me with the perfect lender and the process was smooth and transparent."</p>
+                        <div class="font-semibold text-slate-800">Emma Davis</div>
+                        <p class="text-sm text-slate-500">Startup Founder, Birmingham</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Contact / Quote Section (Updated for Web3Forms) -->
+        <section id="contact" class="py-20 sm:py-28 bg-white">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl sm:text-4xl font-bold text-slate-900 mb-3">Get Your Instant Quote Today</h2>
+                    <p class="text-lg text-slate-600 max-w-2xl mx-auto">Fill out the form below or use one of our quick contact options.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-10">
+                    
+                    <!-- Contact Form (UPDATED FOR WEB3FORMS) -->
+                    <div class="lg:col-span-2 bg-slate-50 p-6 sm:p-10 rounded-2xl shadow-xl">
+                        <h3 class="text-2xl font-semibold mb-6 text-slate-900">Request a Callback</h3>
+                        <form id="contact-form" class="space-y-4" action="https://api.web3forms.com/submit" method="POST">
+                            <!-- Web3Forms Access Key (REQUIRED) -->
+                            <input type="hidden" name="access_key" value="fe9d82a9-2b69-49d5-8400-3a0031465e43">
+
+                            <input type="text" id="name" name="name" placeholder="Your Full Name" required 
+                                class="w-full p-3 border border-slate-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150">
+                            
+                            <input type="email" id="email" name="email" placeholder="Email Address" required 
+                                class="w-full p-3 border border-slate-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150">
+                            
+                            <input type="tel" id="phone" name="phone" placeholder="Phone Number (e.g. +44 7473 373329)" required 
+                                class="w-full p-3 border border-slate-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150">
+                            
+                            <select id="service" name="service" required 
+                                class="w-full p-3 border border-slate-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 bg-white transition duration-150">
+                                <option value="">Select Service Required *</option>
+                                <option value="Business Insurance">Business Insurance</option>
+                                <option value="Car/Taxi Insurance">Car/Taxi Insurance</option>
+                                <option value="Home/Building Insurance">Home/Building Insurance</option>
+                                <option value="Financial Services">Financial Services (Loans/Cards)</option>
+                                <option value="Digital Services/AI">Digital Services (Website/AI)</option>
+                                <option value="Other">Other Inquiry</option>
+                            </select>
+
+                            <textarea id="message" name="message" rows="4" placeholder="Briefly describe your needs..."
+                                class="w-full p-3 border border-slate-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150"></textarea>
+
+                            <button type="submit" id="form-submit-btn" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition duration-300 transform hover:scale-[1.01]">
+                                Submit Inquiry
+                            </button>
+                            <p id="form-status" class="text-sm text-center pt-2"></p>
+                        </form>
+                    </div>
+
+                    <!-- Contact Info / Quick Buttons -->
+                    <div class="space-y-6">
+                        <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-indigo-500">
+                            <i data-lucide="map-pin" class="w-6 h-6 text-indigo-500 mb-2"></i>
+                            <h4 class="font-semibold text-lg">Head Office & Coverage</h4>
+                            <p class="text-slate-600 text-sm">East Ham, London, UK. Serving clients nationwide.</p>
+                        </div>
+                        
+                        <a href="tel:+447473373329" class="flex items-center p-6 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-lg transition duration-300">
+                            <i data-lucide="phone" class="w-6 h-6 mr-3"></i>
+                            <span class="font-bold text-lg">+44 7473 373329</span>
+                        </a>
+                        
+                        <!-- Updated WhatsApp link with provided number -->
+                        <a href="https://wa.me/447473373329" target="_blank" class="flex items-center p-6 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-lg transition duration-300">
+                            <i class="fab fa-whatsapp w-6 h-6 mr-3"></i>
+                            <span class="font-bold text-lg">WhatsApp Us Now</span>
+                        </a>
+                        
+                        <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-red-500">
+                            <i data-lucide="mail" class="w-6 h-6 text-red-500 mb-2"></i>
+                            <h4 class="font-semibold text-lg">Email Inquiry</h4>
+                            <p class="text-slate-600 text-sm">info@easyworldtrade.co.uk</p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-white py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
+                <div class="space-y-3">
+                    <h3 class="text-xl font-bold text-red-400">Easyworld Trade Ltd</h3>
+                    <p class="text-sm text-slate-400">Your trusted partner for business insurance, financial services, and digital solutions across the United Kingdom (powered by Inter Business Solutions).</p>
+                </div>
+                
+                <!-- Quick Links -->
+                <div>
+                    <h3 class="font-semibold mb-3 border-b-2 border-red-500 inline-block">Quick Links</h3>
+                    <ul class="space-y-2 text-sm text-slate-400">
+                        <li><a href="#home" class="hover:text-white transition">Home</a></li>
+                        <li><a href="#services" class="hover:text-white transition">Services</a></li>
+                        <li><a href="#about" class="hover:text-white transition">About Us</a></li>
+                        <li><a href="#testimonials" class="hover:text-white transition">Testimonials</a></li>
+                    </ul>
+                </div>
+
+                <!-- Services List -->
+                <div>
+                    <h3 class="font-semibold mb-3 border-b-2 border-red-500 inline-block">Key Services</h3>
+                    <ul class="space-y-2 text-sm text-slate-400">
+                        <li><a href="#" class="hover:text-white transition">Business Insurance</a></li>
+                        <li><a href="#" class="hover:text-white transition">Car Insurance</a></li>
+                        <li><a href="#" class="hover:text-white transition">Loans & Finance</a></li>
+                        <li><a href="#" class="hover:text-white transition">AI Call Agents</a></li>
+                    </ul>
+                </div>
+
+                <!-- Contact Info -->
+                <div>
+                    <h3 class="font-semibold mb-3 border-b-2 border-red-500 inline-block">Contact</h3>
+                    <ul class="space-y-2 text-sm text-slate-400">
+                        <li class="flex items-center"><i data-lucide="map-pin" class="w-4 h-4 mr-2 text-red-400"></i> East Ham, London, UK</li>
+                        <li class="flex items-center"><i data-lucide="phone" class="w-4 h-4 mr-2 text-red-400"></i> +44 7473 373329</li>
+                        <li class="flex items-center"><i data-lucide="mail" class="w-4 h-4 mr-2 text-red-400"></i> info@easyworldtrade.co.uk</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="pt-6 border-t border-slate-700 text-center text-sm text-slate-400">
+                <p>&copy; 2025 Easyworld Trade Ltd. All rights reserved. | <a href="#" class="hover:text-white">Privacy Policy</a> | <a href="#" class="hover:text-white">Terms</a></p>
+                <div class="mt-2 text-xs">
+                    User ID: <span id="user-id-display" class="font-mono text-slate-300">Loading...</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+
+    <!-- AI Chat Agent Demo Modal -->
+    <div id="chatBot" class="fixed bottom-[7.5rem] right-4 z-50 transition-all duration-500 hidden md:block">
+        <div class="w-80 bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col h-[400px]">
+            <!-- Header -->
+            <div class="bg-indigo-700 text-white p-4 rounded-t-xl flex justify-between items-center">
+                <div class="flex items-center">
+                    <i data-lucide="bot" class="w-5 h-5 mr-2"></i>
+                    <span class="font-semibold">AI Assistant Demo</span>
+                </div>
+                <button onclick="closeChat()" class="text-white hover:text-indigo-200">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Chat Window -->
+            <div id="chatBody" class="chat-body flex-grow p-4 overflow-y-auto space-y-4">
+                <div class="flex justify-start">
+                    <div class="bg-slate-100 text-slate-800 p-3 rounded-xl rounded-tl-none max-w-[80%] shadow-sm">
+                        Hello! I'm your AI assistant for **Easyworld Trade Ltd** (Inter Business Solutions). I can quickly answer questions about our services. Try asking: **"What types of insurance do you offer?"**
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="p-3 border-t">
+                <div class="flex space-x-2">
+                    <input type="text" id="chatInput" placeholder="Type your message..." 
+                           class="flex-grow p-2 border border-slate-300 rounded-lg focus:ring-red-500 focus:border-red-500">
+                    <button onclick="sendMessage()" id="sendMessage"
+                            class="bg-red-600 text-white p-2 rounded-lg hover:bg-red-700 transition duration-150">
+                        <i data-lucide="send" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Contact Buttons (WhatsApp and Chat) -->
+    <div class="fixed bottom-4 right-4 z-50 flex flex-col space-y-3">
+        <!-- WhatsApp Button -->
+        <a href="https://wa.me/447473373329" target="_blank" title="WhatsApp Us"
+            class="bg-green-500 text-white w-14 h-14 rounded-full shadow-xl flex items-center justify-center text-2xl hover:bg-green-600 transition duration-300 transform hover:scale-110">
+            <i class="fab fa-whatsapp"></i>
+        </a>
+        
+        <!-- Floating AI Chat Button -->
+        <button id="chatButton" onclick="openChat()" title="Talk to AI Assistant"
+                class="bg-red-600 text-white w-14 h-14 rounded-full shadow-xl flex items-center justify-center text-2xl z-50 hover:bg-red-700 transition duration-300 transform hover:scale-110">
+            <i data-lucide="bot" class="w-7 h-7"></i>
+        </button>
+    </div>
+    
+
+    <!-- JavaScript for Interactivity -->
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+        
+        // ----------------- Navigation -----------------
+        const menuButton = document.getElementById('menu-button');
+        const mobileMenu = document.getElementById('mobile-menu');
+
+        menuButton.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        document.querySelectorAll('#mobile-menu a').forEach(link => {
+            link.addEventListener('click', () => {
+                mobileMenu.classList.add('hidden');
+            });
+        });
+
+        // ----------------- Contact Form Handler (UPDATED FOR WEB3FORMS) -----------------
+        document.getElementById('contact-form').addEventListener('submit', function(e) {
+            e.preventDefault(); // Temporarily stop default submission
+            const submitButton = document.getElementById('form-submit-btn');
+            
+            // 1. Show a loading message
+            window.showStatusMessage('Submitting inquiry...', 'text-indigo-600');
+            submitButton.disabled = true;
+
+            // 2. Allow the form to submit to Web3Forms after a brief delay
+            // Web3Forms will handle the actual POST request and success/redirect.
+            setTimeout(() => {
+                e.target.submit();
+                // The browser takes over here. We don't need post-submission logic here 
+                // as Web3Forms provides default success messages or redirects.
+            }, 500); 
+        });
+
+
+        // ----------------- AI Chat Demo Logic -----------------
+        const chatBot = document.getElementById('chatBot');
+        const chatBody = document.getElementById('chatBody');
+        const chatInput = document.getElementById('chatInput');
+        const sendMessageBtn = document.getElementById('sendMessage');
+        
+        function openChat() {
+            chatBot.classList.remove('hidden');
+            // Hide the floating buttons temporarily when chat opens on desktop
+            document.querySelector('.fixed.bottom-4.right-4.z-50.flex.flex-col.space-y-3').style.display = 'none';
+        }
+
+        function closeChat() {
+            chatBot.classList.add('hidden');
+            // Show the floating buttons when chat closes
+            document.querySelector('.fixed.bottom-4.right-4.z-50.flex.flex-col.space-y-3').style.display = 'flex';
+        }
+        window.openChat = openChat; // Expose to HTML
+
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        function addMessage(text, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `flex ${sender === 'user' ? 'justify-end' : 'justify-start'}`;
+            
+            const bubble = document.createElement('div');
+            bubble.className = `p-3 rounded-xl max-w-[80%] shadow-sm ${
+                sender === 'user' 
+                ? 'bg-red-600 text-white rounded-br-none' 
+                : 'bg-slate-100 text-slate-800 rounded-tl-none'
+            }`;
+            bubble.innerHTML = text.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>'); // Basic markdown for boldness
+            
+            messageDiv.appendChild(bubble);
+            chatBody.appendChild(messageDiv);
+            
+            // Scroll to the bottom
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+
+        function sendMessage() {
+            const message = chatInput.value.trim();
+            if (message === '') return;
+
+            addMessage(message, 'user');
+            chatInput.value = '';
+
+            // Simulate AI Typing Indicator
+            const typingIndicator = document.createElement('div');
+            typingIndicator.className = 'flex justify-start';
+            typingIndicator.innerHTML = `
+                <div class="bg-slate-100 text-slate-800 p-3 rounded-xl rounded-tl-none max-w-[80%] shadow-sm">
+                    <span class="animate-pulse">... AI is thinking ...</span>
+                </div>
+            `;
+            chatBody.appendChild(typingIndicator);
+            chatBody.scrollTop = chatBody.scrollHeight;
+            
+            // Generate simulated AI response after a delay
+            setTimeout(() => {
+                chatBody.removeChild(typingIndicator);
+                const response = getAIResponse(message);
+                addMessage(response, 'ai');
+            }, 1500); // 1.5 seconds delay to simulate processing
+        }
+
+        // Simulated AI responses based on common queries
+        function getAIResponse(query) {
+            const lowerQuery = query.toLowerCase();
+
+            if (lowerQuery.includes('insurance') || lowerQuery.includes('cover')) {
+                return "We offer comprehensive **Business, Car, Home, Building**, and **Taxi** Insurance via Inter Business Solutions. Could you tell me if you are looking for personal or business cover?";
+            } else if (lowerQuery.includes('loan') || lowerQuery.includes('finance') || lowerQuery.includes('funding')) {
+                return "Our **Financial Services** include Personal and Business Loans, as well as Credit Card Matching. We aim to find the best rates across the UK market. We need a short application to start.";
+            } else if (lowerQuery.includes('ai') || lowerQuery.includes('chat') || lowerQuery.includes('agent')) {
+                return "Our **AI Call Agents** can handle up to 80% of routine customer inquiries, providing 24/7 service and improving efficiency. Are you interested in a free consultation for your business?";
+            } else if (lowerQuery.includes('website') || lowerQuery.includes('web dev')) {
+                return "We provide professional, responsive **website development** focused on lead generation and SEO for the UK market. We can discuss a tailored package for you!";
+            } else if (lowerQuery.includes('hello') || lowerQuery.includes('hi') || lowerQuery.includes('easyworld trade')) {
+                return "Welcome to Easyworld Trade Ltd! I'm your virtual assistant. How can I assist you with UK business, trade, insurance, or financial solutions today?";
+            } else {
+                return "I'm still learning! For specific or complex inquiries, please use the **'Get Your Quote Today'** form, and a human specialist will contact you shortly.";
+            }
+        }
+    </script>
+</body>
+</html>
